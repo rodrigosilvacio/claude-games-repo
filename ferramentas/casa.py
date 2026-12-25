@@ -218,7 +218,25 @@ def limpar(m):
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Closest'; e = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); d.materials.append(mt); c2.collection.objects.link(bpy.data.objects.new('p', d))
     cm = bpy.data.cameras.new('o'); cm.type = 'ORTHO'; cm.ortho_scale = 1; co = bpy.data.objects.new('o', cm); co.location.z = 1; c2.collection.objects.link(co); c2.camera = co; r = c2.render; r.engine = 'CYCLES'; r.resolution_x = r.resolution_y = n; r.filter_size = .01; c2.cycles.filter_width = .01; c2.cycles.samples = 1; c2.cycles.use_denoising = True; c2.cycles.denoiser = 'OPENIMAGEDENOISE'
     r.filepath = f'{CACHE}/limpa.exr'; r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '32'; bpy.ops.render.render(write_still=True, scene=c2.name); q = bpy.data.images.load(r.filepath); return np.array(q.pixels[:], 'f').reshape(n, n, 4)[..., :3]
-bordas(luz); lim = limpar(luz); bordas(lim)
+def acabamento(m):                           # tira luz vazada de dentro das paredes e granulado das pecas finas
+    for i, (x, y, a, b, g) in REC.items():
+        p, _, _ = QUADS[i]; r = m[y:y+b, x:x+a].copy(); r = r.transpose(1, 0, 2) if g else r
+        nq = (p[1]-p[0]).cross(p[3]-p[0]).normalized(); c = sum(p, Vector()) / 4 + nq * .3; n = comodo(c.x, c.y); eixos = []
+        for k, (u0, u1) in enumerate(((p[0], p[1]), (p[0], p[3]))):
+            t = r.shape[1-k]; ix = np.arange(t); d = u1 - u0; e = 0 if abs(d.x) > .01 else 1 if abs(d.y) > .01 else 2
+            if n and e < 2 and d.length > .5 and t > 8:
+                w = u0[e] + d[e] * ix / (t-1); lo, hi = COMODOS[n][e] + h, COMODOS[n][e+2] - h; bom = np.nonzero((w > lo + 1.5/dens) & (w < hi - 1.5/dens))[0]
+                if len(bom): ix = np.clip(ix, bom[0], bom[-1])
+            eixos.append(ix)
+        r = r[eixos[1]][:, eixos[0]]
+        if min(r.shape[:2]) < 24:              # pecas finas: media larga ao longo da peca
+            v = np.sqrt(np.minimum(r, 8)); 
+            for ax in (0, 1):
+                k = min(9, v.shape[ax]); q = np.concatenate([np.take(v, [0]*k, ax), v, np.take(v, [-1]*k, ax)], ax); v = sum(np.take(q, np.arange(v.shape[ax]) + k + j, ax) * math.exp(-j*j/(k*k*.4+.1)) for j in range(-k, k+1)) / sum(math.exp(-j*j/(k*k*.4+.1)) for j in range(-k, k+1))
+            r = v * v
+        m[y:y+b, x:x+a] = r.transpose(1, 0, 2) if g else r
+    return m
+bordas(luz); lim = acabamento(limpar(luz)); bordas(lim)
 cod = lambda v: (np.sqrt(np.clip(v, 0, 8) / 8) * 255 + .5).astype('u1')
 Image.fromarray(cod(lim)[::-1]).save(f'{OUT}/luz_0.png'); log('luz media', lim.mean((0,1)))
 

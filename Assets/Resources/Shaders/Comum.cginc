@@ -9,7 +9,7 @@ float3 Filme(float3 x) { x *= 0.95; return saturate((x * (2.51 * x + 0.03)) / (x
 float3 Reflexo(float3 r, float rug)
 {
     float2 uv = float2(atan2(r.x, r.z) * 0.15915494 + 0.5, asin(clamp(r.y, -1.0, 1.0)) * 0.31830989 + 0.5);
-    return DecodificaLuz(tex2Dlod(_Ambiente, float4(uv, 0, rug * 6.0)).rgb);
+    float3 e = DecodificaLuz(tex2Dlod(_Ambiente, float4(uv, 0, 3.0 + rug * 3.5)).rgb); return e / (1.0 + 0.6 * e);
 }
 // sombra de contato: cada corpo tapa um pouco da luz ao redor
 float Contato(float3 p, float3 n)

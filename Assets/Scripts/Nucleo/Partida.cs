@@ -11,12 +11,12 @@ namespace Esconde.Nucleo
     public class Regras
     {
         public float Contagem = 10f, TempoLimite = 120f;
-        public float VelAndar = 2.0f, VelCorrer = 4.4f, VelAgachado = 1.1f, VelBusca = 1.6f, VelInvestiga = 3.0f;
-        public float Alcance = 10f, MeioAngulo = 52f, Percepcao = 1.2f, Esquece = .45f, RaioRuido = 6.5f, PausaAoAchar = 3f; public int PontosPorComodo = 3;
+        public float VelAndar = 2.0f, VelCorrer = 4.4f, VelAgachado = 1.1f, VelBusca = 1.45f, VelInvestiga = 3.0f;
+        public float Alcance = 10f, MeioAngulo = 52f, Percepcao = .85f, Esquece = .45f, RaioRuido = 6.5f, PausaAoAchar = 3f; public int PontosPorComodo = 3;
         public static Regras Para(Dificuldade d)
         {
             var r = new Regras();
-            if (d == Dificuldade.Facil) { r.VelBusca = 1.35f; r.Percepcao = .5f; r.RaioRuido = 3.5f; r.PausaAoAchar = 5f; r.Alcance = 7.5f; r.PontosPorComodo = 2; }
+            if (d == Dificuldade.Facil) { r.VelBusca = 1.25f; r.Percepcao = .4f; r.RaioRuido = 3.5f; r.PausaAoAchar = 5f; r.Alcance = 7.5f; r.PontosPorComodo = 2; }
             if (d == Dificuldade.Dificil) { r.VelBusca = 2.3f; r.Percepcao = 2.2f; r.RaioRuido = 8.5f; r.Alcance = 15f; r.PausaAoAchar = 1.5f; }
             return r;
         }
