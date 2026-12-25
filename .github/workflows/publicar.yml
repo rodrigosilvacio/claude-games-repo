@@ -1,0 +1,66 @@
+name: Testar, construir e publicar
+on:
+  push:
+    branches: [main, claude/elegant-shannon-0g95ww]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run -c Release --project testes Assets/Resources/Casa/mapa.bytes
+  construir:
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TEM_LICENCA: ${{ (secrets.UNITY_LICENSE != '' || secrets.UNITY_SERIAL != '') && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+    steps:
+      - name: Conferir a licenca do Unity
+        if: env.TEM_LICENCA != 'true'
+        run: |
+          echo "::error::Faltam os segredos UNITY_LICENSE, UNITY_EMAIL e UNITY_PASSWORD. Veja o README, secao Publicar."
+          exit 1
+      - uses: actions/checkout@v4
+      - name: Liberar disco
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-WebGL-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildName: WebGL
+          buildMethod: Esconde.Editor.Construir.WebGL
+          versioning: None
+          allowDirtyBuild: true
+      - run: sudo chown -R "$USER" build && find build/WebGL -name index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/WebGL/WebGL
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

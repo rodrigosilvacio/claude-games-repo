@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{{ PRODUCT_NAME }}}</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0d0c; color: #f5eddd; font: 500 18px/1.4 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; overflow: hidden; }
+  canvas { width: 100vw; height: 100vh; display: block; outline: none; }
+  #carga { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; background: #0e0d0c; width: 100%; justify-items: center; text-align: center; }
+  #carga h1 { font-size: clamp(40px, 8vw, 84px); line-height: .9; margin: 0; }
+  #trilho { width: min(420px, 70vw); height: 6px; background: #2b2825; }
+  #nivel { height: 100%; width: 0; background: #f5b045; transition: width .2s; }
+  #msg { margin: 0; padding: 0 20px; opacity: .75; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="carga"><h1>Esconde-Esconde</h1><div id="trilho"><div id="nivel"></div></div><p id="msg">Carregando a casa</p></div>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+  var msg = document.getElementById("msg");
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) msg.textContent = "Este jogo precisa de teclado e mouse. Abra no computador.";
+  createUnityInstance(document.getElementById("unity-canvas"), {
+    dataUrl: "Build/{{{ DATA_FILENAME }}}",
+    frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+    codeUrl: "Build/{{{ CODE_FILENAME }}}",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5)
+  }, function (p) { document.getElementById("nivel").style.width = Math.round(100 * p) + "%"; })
+  .then(function () { document.getElementById("carga").remove(); })
+  .catch(function (e) { msg.textContent = "Não foi possível abrir o jogo: " + e; });
+</script>
+</body>
+</html>
